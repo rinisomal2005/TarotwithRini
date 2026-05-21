@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tarot with Rini</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --deep: #100820;
+      --mid: #1e0d38;
+      --card: #2a1250;
+      --accent: #7c3aed;
+      --accent-light: #a78bfa;
+      --gold: #e2b96f;
+      --text: #f0e6ff;
+      --muted: #c9a8ff;
+      --faint: #7c6a9e;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Jost', sans-serif;
+      background: var(--deep);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(circle, rgba(255,255,255,0.18) 1px, transparent 1px),
+        radial-gradient(circle, rgba(200,180,255,0.1) 1px, transparent 1px);
+      background-size: 40px 40px, 23px 23px;
+      background-position: 0 0, 12px 12px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 1rem 2.5rem;
+      background: rgba(16, 8, 32, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(167, 139, 250, 0.15);
+    }
+    .nav-brand {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px; font-weight: 500;
+      color: var(--gold); letter-spacing: 1px;
+      text-decoration: none; cursor: pointer;
+    }
+    .nav-links { display: flex; gap: 2rem; list-style: none; }
+    .nav-links a {
+      color: var(--muted); text-decoration: none;
+      font-size: 13px; letter-spacing: 1px; text-transform: uppercase;
+      font-weight: 400; transition: color 0.2s; cursor: pointer;
+    }
+    .nav-links a:hover, .nav-links a.active { color: var(--gold); }
+
+    .hamburger { display: none; flex-direction: column; gap: 5px; cursor: pointer; background: none; border: none; padding: 4px; }
+    .hamburger span { width: 22px; height: 1.5px; background: var(--muted); display: block; transition: 0.3s; }
+
+    .page { display: none; position: relative; z-index: 1; animation: fadeIn 0.4s ease; }
+    .page.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* HERO */
+    .hero {
+      min-height: 92vh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center; padding: 4rem 2rem;
+      position: relative;
+    }
+    .hero-glow {
+      position: absolute; width: 600px; height: 600px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(124,58,237,0.18) 0%, transparent 70%);
+      top: 50%; left: 50%; transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    .hero-moon { font-size: 64px; margin-bottom: 1.5rem; display: block; animation: float 6s ease-in-out infinite; }
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+    .hero h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(42px, 8vw, 72px); font-weight: 500;
+      color: var(--gold); letter-spacing: 2px;
+      line-height: 1.1; margin-bottom: 1rem;
+    }
+    .hero-tagline {
+      font-size: 15px; color: var(--muted); letter-spacing: 3px;
+      text-transform: uppercase; margin-bottom: 2.5rem; font-weight: 300;
+    }
+    .divider { display: flex; align-items: center; gap: 12px; color: var(--faint); font-size: 14px; margin-bottom: 2.5rem; }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: linear-gradient(to right, transparent, rgba(167,139,250,0.3)); }
+    .divider::after { background: linear-gradient(to left, transparent, rgba(167,139,250,0.3)); }
+
+    .hero-btns { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
+    .btn-primary {
+      display: inline-block; padding: 14px 40px;
+      background: transparent; color: var(--gold);
+      border: 1px solid var(--gold); font-family: 'Jost', sans-serif;
+      font-size: 13px; letter-spacing: 2px; text-transform: uppercase;
+      cursor: pointer; text-decoration: none; transition: background 0.3s, color 0.3s;
+    }
+    .btn-primary:hover { background: var(--gold); color: var(--deep); }
+    .btn-secondary {
+      display: inline-block; padding: 14px 40px;
+      background: rgba(124,58,237,0.2); color: var(--accent-light);
+      border: 1px solid rgba(167,139,250,0.35); font-family: 'Jost', sans-serif;
+      font-size: 13px; letter-spacing: 2px; text-transform: uppercase;
+      cursor: pointer; text-decoration: none; transition: background 0.3s;
+    }
+    .btn-secondary:hover { background: rgba(124,58,237,0.4); color: var(--text); }
+
+    /* Floating card decoration on hero */
+    .hero-cards {
+      display: flex; gap: 1rem; margin-top: 3rem; opacity: 0.25;
+      font-size: 36px; animation: float 8s ease-in-out infinite reverse;
+    }
+
+    /* SECTION */
+    .section-wrap { max-width: 960px; margin: 0 auto; padding: 5rem 2rem; }
+    .section-header { text-align: center; margin-bottom: 3rem; }
+    .section-header h2 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 38px; font-weight: 500; color: var(--gold); margin-bottom: 0.5rem;
+    }
+    .section-header p { color: var(--muted); font-size: 14px; letter-spacing: 1px; }
+    .ornament { color: var(--accent-light); font-size: 18px; margin-bottom: 0.75rem; display: block; }
+
+    /* SERVICES */
+    .services-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; }
+    .service-card {
+      background: var(--card); border: 1px solid rgba(167,139,250,0.2);
+      padding: 2rem 1.5rem; text-align: center;
+      transition: border-color 0.3s, transform 0.3s;
+      position: relative; overflow: hidden; cursor: pointer;
+    }
+    .service-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0;
+      height: 2px; background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      opacity: 0; transition: opacity 0.3s;
+    }
+    .service-card:hover { border-color: rgba(226,185,111,0.5); transform: translateY(-6px); }
+    .service-card:hover::before { opacity: 1; }
+    .service-icon { font-size: 36px; margin-bottom: 1rem; }
+    .service-card h3 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px; font-weight: 500; color: var(--gold); margin-bottom: 0.75rem;
+    }
+    .service-card p { font-size: 14px; color: var(--muted); line-height: 1.7; margin-bottom: 1.25rem; }
+    .price-tag { font-size: 28px; font-weight: 300; color: var(--text); }
+    .price-tag sub { font-size: 13px; color: var(--muted); font-weight: 400; }
+    .price-note { font-size: 11px; color: var(--faint); margin-top: 4px; letter-spacing: 0.5px; }
+    .btn-book {
+      display: inline-block; margin-top: 1.5rem; padding: 10px 28px;
+      border: 1px solid rgba(226,185,111,0.4); color: var(--gold);
+      font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase;
+      cursor: pointer; background: transparent; text-decoration: none;
+      transition: background 0.2s, color 0.2s;
+    }
+    .btn-book:hover { background: var(--gold); color: var(--deep); }
+
+    /* ABOUT */
+    .about-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 3rem; align-items: start; }
+    @media (max-width: 640px) { .about-grid { grid-template-columns: 1fr; } }
+    .about-sigil {
+      aspect-ratio: 1; background: var(--card);
+      border: 1px solid rgba(226,185,111,0.2);
+      display: flex; align-items: center; justify-content: center; font-size: 80px;
+    }
+    .about-text h3 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 30px; font-weight: 500; color: var(--gold); margin-bottom: 1rem;
+    }
+    .about-text p { font-size: 15px; color: var(--muted); line-height: 1.9; margin-bottom: 1rem; }
+
+    /* REVIEWS - interactive carousel */
+    .reviews-carousel { position: relative; }
+    .reviews-track { overflow: hidden; }
+    .reviews-inner {
+      display: flex; transition: transform 0.5s cubic-bezier(0.4,0,0.2,1);
+    }
+    .review-slide {
+      min-width: 100%; padding: 0 0.5rem;
+    }
+    .review-card {
+      background: var(--card); border: 1px solid rgba(167,139,250,0.2);
+      padding: 2.5rem 2rem; text-align: center;
+      position: relative; max-width: 680px; margin: 0 auto;
+    }
+    .review-card::before {
+      content: '"'; position: absolute; top: 8px; left: 20px;
+      font-family: 'Cormorant Garamond', serif; font-size: 80px;
+      color: rgba(124,58,237,0.3); line-height: 1;
+    }
+    .review-stars { color: var(--gold); font-size: 16px; margin-bottom: 1rem; letter-spacing: 3px; }
+    .review-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 20px; font-style: italic; color: var(--text);
+      line-height: 1.7; margin-bottom: 1.5rem;
+    }
+    .review-author { font-size: 12px; color: var(--accent-light); letter-spacing: 2px; text-transform: uppercase; }
+
+    .carousel-controls { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 2rem; }
+    .carousel-btn {
+      width: 40px; height: 40px; border: 1px solid rgba(167,139,250,0.3);
+      background: transparent; color: var(--muted); font-size: 18px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .carousel-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .carousel-dots { display: flex; gap: 8px; }
+    .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--faint); cursor: pointer; transition: background 0.2s;
+    }
+    .dot.active { background: var(--gold); }
+
+    /* BOOK / CONTACT */
+    .booking-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start; }
+    @media (max-width: 700px) { .booking-wrap { grid-template-columns: 1fr; } }
+    .contact-box {
+      background: var(--card); border: 1px solid rgba(226,185,111,0.2);
+      padding: 2.5rem 2rem; text-align: center;
+    }
+    .contact-box h3 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 28px; color: var(--gold); margin-bottom: 0.75rem;
+    }
+    .contact-box p { color: var(--muted); font-size: 14px; line-height: 1.8; margin-bottom: 1.5rem; }
+    .contact-link {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      background: rgba(124,58,237,0.15); border: 1px solid rgba(167,139,250,0.3);
+      color: var(--accent-light); padding: 13px 24px; margin-bottom: 0.75rem;
+      font-size: 14px; text-decoration: none; transition: background 0.2s;
+    }
+    .contact-link:hover { background: rgba(124,58,237,0.35); color: var(--text); }
+    .contact-link.gold { border-color: rgba(226,185,111,0.4); color: var(--gold); background: rgba(226,185,111,0.05); }
+    .contact-link.gold:hover { background: rgba(226,185,111,0.15); }
+
+    .calendly-box {
+      background: var(--card); border: 1px solid rgba(167,139,250,0.2);
+      padding: 2rem; text-align: center;
+    }
+    .calendly-box h3 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 28px; color: var(--gold); margin-bottom: 0.5rem;
+    }
+    .calendly-box p { color: var(--muted); font-size: 13px; margin-bottom: 1.25rem; }
+    .calendly-embed { border: none; width: 100%; min-height: 480px; border-radius: 4px; }
+
+    /* FOOTER */
+    footer {
+      position: relative; z-index: 1;
+      text-align: center; padding: 2.5rem 2rem;
+      border-top: 1px solid rgba(167,139,250,0.1);
+      font-size: 12px; color: var(--faint); letter-spacing: 1px;
+    }
+    footer a { color: var(--faint); text-decoration: none; }
+    footer a:hover { color: var(--muted); }
+    .footer-links { display: flex; justify-content: center; gap: 2rem; margin-bottom: 1rem; flex-wrap: wrap; }
+
+    @media (max-width: 640px) {
+      nav { padding: 1rem 1.25rem; }
+      .hamburger { display: flex; }
+      .nav-links {
+        display: none; flex-direction: column; gap: 1.5rem;
+        position: absolute; top: 100%; left: 0; right: 0;
+        background: rgba(16,8,32,0.97); padding: 2rem 1.5rem;
+        border-bottom: 1px solid rgba(167,139,250,0.15); z-index: 200;
+      }
+      .nav-links.open { display: flex; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-brand" onclick="show('home')">✦ Tarot with Rini</span>
+  <button class="hamburger" onclick="toggleMenu()" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </button>
+  <ul class="nav-links" id="nav-links">
+    <li><a onclick="show('home')" id="nav-home" class="active">Home</a></li>
+    <li><a onclick="show('services')" id="nav-services">Services</a></li>
+    <li><a onclick="show('about')" id="nav-about">About</a></li>
+    <li><a onclick="show('reviews')" id="nav-reviews">Reviews</a></li>
+    <li><a onclick="show('contact')" id="nav-contact">Book a Reading</a></li>
+  </ul>
+</nav>
+
+<!-- HOME -->
+<div id="home" class="page active">
+  <section class="hero">
+    <div class="hero-glow"></div>
+    <div class="hero-moon">🌙</div>
+    <h1>Tarot with Rini</h1>
+    <p class="hero-tagline">Illuminate your path · Find your truth</p>
+    <div class="divider">✦ ✦ ✦</div>
+    <div class="hero-btns">
+      <a href="https://calendly.com/rinisomal2005/tarot-readings-with-rini" target="_blank" class="btn-primary">Book a Reading</a>
+      <span class="btn-secondary" onclick="show('services')">View Services</span>
+    </div>
+    <div class="hero-cards">🃏 🔮 ⭐ 🌙 ✨</div>
+  </section>
+</div>
+
+<!-- SERVICES -->
+<div id="services" class="page">
+  <div class="section-wrap">
+    <div class="section-header">
+      <span class="ornament">✦</span>
+      <h2>Readings &amp; Services</h2>
+      <p>All readings are conducted online. Prices are flexible and compassion-based.</p>
+    </div>
+    <div class="services-grid">
+      <div class="service-card" onclick="window.open('https://calendly.com/rinisomal2005/tarot-readings-with-rini','_blank')">
+        <div class="service-icon">🃏</div>
+        <h3>One Card Pull</h3>
+        <p>A single card to guide your day or answer one focused question. Perfect for a moment of daily clarity.</p>
+        <div class="price-tag">$5 <sub>/ reading</sub></div>
+        <p class="price-note">Online · Quick &amp; focused</p>
+        <span class="btn-book">Book via Calendly</span>
+      </div>
+      <div class="service-card" onclick="window.open('https://calendly.com/rinisomal2005/tarot-readings-with-rini','_blank')">
+        <div class="service-icon">🔮</div>
+        <h3>Three Card Spread</h3>
+        <p>Past, present &amp; future — for understanding a situation in depth and finding your next step forward.</p>
+        <div class="price-tag">$10+ <sub>/ reading</sub></div>
+        <p class="price-note">Online · Price varies by depth</p>
+        <span class="btn-book">Book via Calendly</span>
+      </div>
+      <div class="service-card" onclick="window.open('https://calendly.com/rinisomal2005/tarot-readings-with-rini','_blank')">
+        <div class="service-icon">⭐</div>
+        <h3>Full Reading</h3>
+        <p>An in-depth, personalised session exploring your situation from every angle with full card interpretation.</p>
+        <div class="price-tag">$10+ <sub>/ reading</sub></div>
+        <p class="price-note">Online · Custom pricing</p>
+        <span class="btn-book">Book via Calendly</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<div id="about" class="page">
+  <div class="section-wrap">
+    <div class="section-header">
+      <span class="ornament">✦</span>
+      <h2>About Rini</h2>
+      <p>The reader behind the cards</p>
+    </div>
+    <div class="about-grid">
+      <div class="about-sigil">🌙</div>
+      <div class="about-text">
+        <h3>Hello, I'm Rini</h3>
+        <p>I've always believed that the answers we seek are already within us — tarot simply helps us hear them more clearly. I'm Rini, an intuitive tarot reader with a deep love for symbolism, storytelling, and the quiet magic of honest self-reflection.</p>
+        <p>My readings are warm, down-to-earth, and entirely judgment-free. Whether you're navigating a difficult decision, feeling stuck, or simply curious about what the universe has to say — I'm here to sit with you and the cards. Every session is personal, private, and tailored to where you are right now.</p>
+        <p>I don't believe in fear-based readings. I believe in empowering you to move forward with clarity and confidence. All readings are conducted online, so wherever you are in the world, the cards can find you. ✨</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- REVIEWS -->
+<div id="reviews" class="page">
+  <div class="section-wrap">
+    <div class="section-header">
+      <span class="ornament">✦</span>
+      <h2>Client Reviews</h2>
+      <p>Real words from real seekers</p>
+    </div>
+    <div class="reviews-carousel">
+      <div class="reviews-track">
+        <div class="reviews-inner" id="reviews-inner">
+
+          <div class="review-slide">
+            <div class="review-card">
+              <div class="review-stars">★★★★★</div>
+              <p class="review-text">I really enjoy the tarot reading! I'm really impressed with how you know what I was like from the past and the present just by the cards, and I'm looking forward to the future as the cards show. I will bring more friends to you so they can have a good experience like I do!</p>
+              <p class="review-author">— @annttraan</p>
+            </div>
+          </div>
+
+          <div class="review-slide">
+            <div class="review-card">
+              <div class="review-stars">★★★★★</div>
+              <p class="review-text">I had a tarot session with Rini and it was really enlightening! I went in not quite knowing what to expect because she said she was a beginner but she did a fantastic job of hitting the nail on the head with everything she said, and it super insightful! I will absolutely be back!</p>
+              <p class="review-author">— @nejamavey.nethra</p>
+            </div>
+          </div>
+
+          <div class="review-slide">
+            <div class="review-card">
+              <div class="review-stars">★★★★★</div>
+              <p class="review-text">I did a tarot card reading with Rini because I've been feeling stuck with my career outlook. She was so professional and on time. She explained everything so well and it's given me a better perspective on my career path for the next 6 months.</p>
+              <p class="review-author">— @niki.swamy</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+      <div class="carousel-controls">
+        <button class="carousel-btn" onclick="moveCarousel(-1)">&#8592;</button>
+        <div class="carousel-dots" id="carousel-dots">
+          <div class="dot active" onclick="goToSlide(0)"></div>
+          <div class="dot" onclick="goToSlide(1)"></div>
+          <div class="dot" onclick="goToSlide(2)"></div>
+        </div>
+        <button class="carousel-btn" onclick="moveCarousel(1)">&#8594;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOOK / CONTACT -->
+<div id="contact" class="page">
+  <div class="section-wrap">
+    <div class="section-header">
+      <span class="ornament">✦</span>
+      <h2>Book a Reading</h2>
+      <p>Ready to receive guidance? Choose how you'd like to connect.</p>
+    </div>
+    <div class="booking-wrap">
+      <div class="calendly-box">
+        <h3>Schedule Online</h3>
+        <p>Pick a time that works for you — directly via Calendly</p>
+        <iframe
+          class="calendly-embed"
+          src="https://calendly.com/rinisomal2005/tarot-readings-with-rini?embed_domain=tarotwithrini.com&embed_type=Inline&hide_landing_page_details=1&hide_gdpr_banner=1"
+          frameborder="0"
+          allowtransparency="true"
+          allow="payment">
+        </iframe>
+      </div>
+      <div>
+        <div class="contact-box" style="margin-bottom:1.5rem;">
+          <h3>Get in touch</h3>
+          <p>Have questions before booking? Reach out directly — I'd love to hear from you.</p>
+          <a href="mailto:rinisomal2005@gmail.com" class="contact-link">
+            ✉ rinisomal2005@gmail.com
+          </a>
+          <a href="https://www.instagram.com/tarotwithrini/" target="_blank" class="contact-link gold">
+            ✦ @tarotwithrini on Instagram
+          </a>
+          <a href="https://calendly.com/rinisomal2005/tarot-readings-with-rini" target="_blank" class="contact-link">
+            📅 Book on Calendly
+          </a>
+        </div>
+        <div class="contact-box">
+          <h3>Readings start at</h3>
+          <p style="font-family:'Cormorant Garamond',serif; font-size:42px; color:var(--gold); margin-bottom:0.25rem;">$5</p>
+          <p>Online · flexible pricing based on reading depth<br>Response within 24 hours 🌙</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-links">
+    <a onclick="show('home')">Home</a>
+    <a onclick="show('services')">Services</a>
+    <a onclick="show('about')">About</a>
+    <a onclick="show('reviews')">Reviews</a>
+    <a href="https://www.instagram.com/tarotwithrini/" target="_blank">Instagram</a>
+    <a href="mailto:rinisomal2005@gmail.com">Email</a>
+  </div>
+  <p>© 2026 Tarot with Rini &nbsp;·&nbsp; Made with intention ✦</p>
+</footer>
+
+<script>
+  let currentSlide = 0;
+  const totalSlides = 3;
+
+  function show(page) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(page).classList.add('active');
+    document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+    const navEl = document.getElementById('nav-' + page);
+    if (navEl) navEl.classList.add('active');
+    document.getElementById('nav-links').classList.remove('open');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function toggleMenu() {
+    document.getElementById('nav-links').classList.toggle('open');
+  }
+
+  function updateCarousel() {
+    document.getElementById('reviews-inner').style.transform = `translateX(-${currentSlide * 100}%)`;
+    document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === currentSlide));
+  }
+
+  function moveCarousel(dir) {
+    currentSlide = (currentSlide + dir + totalSlides) % totalSlides;
+    updateCarousel();
+  }
+
+  function goToSlide(i) {
+    currentSlide = i;
+    updateCarousel();
+  }
+
+  // Auto-advance carousel every 5s
+  setInterval(() => moveCarousel(1), 5000);
+</script>
+
+</body>
+</html>
